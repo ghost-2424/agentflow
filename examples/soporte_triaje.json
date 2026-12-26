@@ -1,0 +1,57 @@
+{
+  "name": "soporte_triaje",
+  "description": "Un clasificador decide si un mensaje de soporte es urgente. Según el caso, responde el equipo urgente o el soporte general, y un redactor prepara la respuesta final.",
+  "provider": "mock",
+  "tools": [
+    {
+      "name": "contar_palabras",
+      "type": "builtin",
+      "description": "Cuenta las palabras del mensaje del cliente."
+    }
+  ],
+  "agents": [
+    {
+      "name": "clasificador",
+      "role": "Clasificador de triaje",
+      "instructions": "Lee el mensaje del cliente y decide si la prioridad es urgente o normal.",
+      "tools": ["contar_palabras"],
+      "tool_mode": "always",
+      "writes": "clasificacion"
+    },
+    {
+      "name": "equipo_urgente",
+      "role": "Soporte urgente",
+      "instructions": "Atiende casos urgentes con prioridad alta y ofrece una solución inmediata.",
+      "reads": ["clasificacion"],
+      "writes": "respuesta_soporte",
+      "mock_response": "Caso URGENTE recibido: «{input}». Un especialista lo revisa ahora mismo. Pasos inmediatos: 1) confirma tu identidad, 2) describe el problema, 3) te damos una solución prioritaria."
+    },
+    {
+      "name": "soporte_general",
+      "role": "Soporte general",
+      "instructions": "Responde consultas normales con amabilidad y pasos sencillos.",
+      "reads": ["clasificacion"],
+      "writes": "respuesta_soporte",
+      "mock_response": "Consulta recibida: «{input}». Te explicamos paso a paso cómo resolverla y quedamos atentos a cualquier duda."
+    },
+    {
+      "name": "redactor",
+      "role": "Redactor de respuestas",
+      "instructions": "Convierte la respuesta del equipo de soporte en un mensaje final claro para el cliente.",
+      "reads": ["clasificacion", "respuesta_soporte"],
+      "writes": "respuesta_final",
+      "mock_response": "Hola, gracias por contactarnos. {memory.respuesta_soporte} Un saludo, el equipo de soporte."
+    }
+  ],
+  "steps": [
+    "clasificador",
+    {
+      "branch": {
+        "when": { "memory": "clasificacion", "contains": "urgente" },
+        "then": ["equipo_urgente"],
+        "else": ["soporte_general"]
+      }
+    },
+    "redactor"
+  ]
+}

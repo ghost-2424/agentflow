@@ -1,0 +1,32 @@
+{
+  "name": "investigador_escritor",
+  "description": "Tres agentes trabajan en cadena: el Investigador reúne ideas, el Escritor redacta un borrador y el Revisor lo pule.",
+  "provider": "mock",
+  "agents": [
+    {
+      "name": "investigador",
+      "role": "Investigador",
+      "instructions": "Investiga el tema y anota los hallazgos más importantes en pocas líneas.",
+      "tools": ["contar_palabras"],
+      "tool_mode": "always",
+      "writes": "hallazgos",
+      "retries": 2,
+      "backoff": 0.1
+    },
+    {
+      "name": "escritor",
+      "role": "Escritor",
+      "instructions": "Escribe un borrador claro usando los hallazgos del investigador.",
+      "reads": ["hallazgos"],
+      "writes": "borrador"
+    },
+    {
+      "name": "revisor",
+      "role": "Revisor",
+      "instructions": "Revisa el borrador, mejora el estilo y entrega la versión final.",
+      "reads": ["hallazgos", "borrador"],
+      "writes": "version_final"
+    }
+  ],
+  "steps": ["investigador", "escritor", "revisor"]
+}
