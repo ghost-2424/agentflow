@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentFlow — Conecta agentes de IA sin complicarte</title>
+<meta name="description" content="AgentFlow es un orquestador open source de flujos multi-agente de IA en Python puro, sin dependencias externas y con modo local gratuito.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Ccircle cx='8' cy='16' r='3.2' fill='white'/%3E%3Ccircle cx='24' cy='9' r='3.2' fill='white'/%3E%3Ccircle cx='24' cy='23' r='3.2' fill='white'/%3E%3Cpath d='M11 15l10-5M11 17l10 5' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#FFFFFF; --alt:#F5F5F7; --ink:#1D1D1F; --muted:#6E6E73; --line:#D2D2D7; --line-soft:#E8E8ED;
+  --accent:#2563EB; --accent-2:#0071E3; --accent-soft:#EEF3FF;
+  --dark:#0F1117; --dark-2:#161922; --dark-3:#1D2130; --dark-line:#2A2F3E;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Inter,Roboto,Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+img,svg{max-width:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* Navbar */
+.nav{position:sticky;top:0;z-index:100;height:56px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.08)}
+.nav-inner{height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px;display:block}
+.nav-links{display:flex;align-items:center;gap:30px;font-size:13.5px;color:#333336}
+.nav-links a{transition:color .2s}
+.nav-links a:hover{color:var(--accent)}
+.nav-cta{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:980px;background:var(--ink);color:#fff!important;font-size:13px}
+.nav-toggle{display:none;width:40px;height:40px;border:0;background:transparent;cursor:pointer;padding:0;align-items:center;justify-content:center;border-radius:10px}
+.nav-toggle span{display:block;width:18px;height:1.6px;background:var(--ink);position:relative;transition:transform .25s,background .2s}
+.nav-toggle span::before,.nav-toggle span::after{content:"";position:absolute;left:0;width:18px;height:1.6px;background:var(--ink);transition:transform .25s,top .25s}
+.nav-toggle span::before{top:-6px}.nav-toggle span::after{top:6px}
+.nav-toggle[aria-expanded="true"] span{background:transparent}
+.nav-toggle[aria-expanded="true"] span::before{top:0;transform:rotate(45deg)}
+.nav-toggle[aria-expanded="true"] span::after{top:0;transform:rotate(-45deg)}
+.mobile-menu{display:none;position:absolute;left:0;right:0;top:56px;background:#FFFFFF;box-shadow:0 20px 40px -20px rgba(0,0,0,.18);border-bottom:1px solid rgba(0,0,0,.08);padding:8px 24px 20px;transform:translateY(-12px);opacity:0;pointer-events:none;transition:transform .28s ease,opacity .28s ease}
+.mobile-menu.open{transform:translateY(0);opacity:1;pointer-events:auto}
+.mobile-menu a{display:block;padding:14px 0;font-size:19px;font-weight:500;border-bottom:1px solid var(--line-soft);letter-spacing:-.01em}
+.mobile-menu a:last-child{border-bottom:0}
+
+/* Hero */
+.hero{padding:96px 0 72px;text-align:center;background:var(--bg)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--accent);letter-spacing:.01em;margin-bottom:18px}
+.eyebrow svg{width:16px;height:16px}
+h1{font-size:clamp(40px,6.4vw,80px);line-height:1.05;letter-spacing:-.035em;font-weight:700;margin:0 auto 22px;max-width:900px}
+.lead{font-size:clamp(18px,2vw,23px);line-height:1.4;color:var(--muted);max-width:700px;margin:0 auto 34px;letter-spacing:-.005em}
+.cta-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 26px;border-radius:980px;font-size:16px;font-weight:500;border:1px solid transparent;cursor:pointer;transition:background .2s,transform .15s,box-shadow .2s;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#1D4ED8}
+.btn-ghost{background:#fff;color:var(--accent);border-color:#C7D7FE}
+.btn-ghost:hover{background:var(--accent-soft)}
+.hero-note{margin-top:18px;font-size:13px;color:var(--muted)}
+
+/* macOS window */
+.mac{background:var(--dark);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(15,17,23,.45),0 2px 8px rgba(15,17,23,.08);border:1px solid rgba(15,17,23,.12);color:#E6E8EF;text-align:left}
+.mac-bar{height:44px;display:flex;align-items:center;padding:0 16px;background:#1A1D27;border-bottom:1px solid var(--dark-line);position:relative}
+.dots{display:flex;gap:8px}
+.dots i{width:12px;height:12px;border-radius:50%;display:block}
+.dots i:nth-child(1){background:#FF5F57}.dots i:nth-child(2){background:#FEBC2E}.dots i:nth-child(3){background:#28C840}
+.mac-title{position:absolute;left:0;right:0;text-align:center;font-size:13px;color:#9AA0B4;pointer-events:none;font-family:var(--mono)}
+.hero-preview{max-width:1040px;margin:64px auto 0}
+.preview-body{padding:40px 36px 36px}
+.pipe{display:flex;align-items:stretch;justify-content:center;gap:0}
+.pnode{flex:1 1 0;min-width:0;background:var(--dark-2);border:1px solid var(--dark-line);border-radius:14px;padding:18px 18px 16px;position:relative}
+.pnode .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7C86A3;font-weight:600}
+.pnode .n{font-size:19px;font-weight:600;margin:4px 0 8px;color:#fff;letter-spacing:-.01em}
+.pnode .d{font-size:13.5px;color:#A7AEC2;line-height:1.45}
+.pnode .tag{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11.5px;color:#93B4FF;background:rgba(37,99,235,.16);border:1px solid rgba(96,140,255,.28);padding:3px 8px;border-radius:6px}
+.parrow{flex:0 0 64px;display:flex;align-items:center;justify-content:center;color:#5B8CFF}
+.parrow svg{width:40px;height:16px}
+.preview-foot{margin-top:22px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px;color:#8B93A8}
+.preview-foot b{color:#5EE0A0;font-weight:500}
+
+/* Sections */
+section{padding:104px 0}
+.band{background:var(--alt)}
+.sec-head{text-align:center;max-width:760px;margin:0 auto 56px}
+.sec-head h2{font-size:clamp(32px,4.4vw,52px);line-height:1.08;letter-spacing:-.03em;margin:0 0 16px;font-weight:700}
+.sec-head p{font-size:clamp(17px,1.6vw,20px);color:var(--muted);margin:0;line-height:1.45}
+
+/* Bento */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:20px}
+.card{background:#fff;border-radius:24px;padding:32px;border:1px solid var(--line-soft);box-shadow:0 1px 2px rgba(0,0,0,.03);display:flex;flex-direction:column;min-height:240px;min-width:0;overflow:hidden;position:relative}
+.card h3{font-size:24px;letter-spacing:-.02em;margin:18px 0 8px;font-weight:600;line-height:1.2}
+.card p{margin:0;color:var(--muted);font-size:16px;line-height:1.5}
+.icon{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.icon svg{width:24px;height:24px}
+.b1{grid-column:span 3}.b2{grid-column:span 3}.b3{grid-column:span 2}.b4{grid-column:span 2}.b5{grid-column:span 2}
+.mini-code{margin-top:auto;padding-top:22px;font-family:var(--mono);font-size:13px;color:#3A3A3C}
+.mini-code div{background:var(--alt);border-radius:10px;padding:10px 14px;margin-top:8px}
+.mini-code .c{color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:22px}
+.chip{font-size:13px;padding:6px 12px;border-radius:980px;background:var(--alt);color:#3A3A3C;border:1px solid var(--line-soft)}
+
+/* Playground */
+#playground{background:var(--bg)}
+.studio{max-width:1120px;margin:0 auto}
+.studio-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.studio-left{padding:24px;border-right:1px solid var(--dark-line);min-width:0}
+.studio-right{padding:24px;min-width:0;display:flex;flex-direction:column;gap:16px;background:#0C0E14}
+.wf-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.wf-tab{border:1px solid var(--dark-line);background:var(--dark-2);color:#B7BDD0;border-radius:980px;padding:8px 16px;font-size:13.5px;cursor:pointer;transition:all .2s}
+.wf-tab:hover{border-color:#3B4460;color:#fff}
+.wf-tab[aria-selected="true"]{background:#fff;color:#0F1117;border-color:#fff;font-weight:600}
+.wf-desc{font-size:13.5px;color:#8B93A8;margin:-10px 0 20px}
+.nodes{display:flex;align-items:center;justify-content:center;gap:0;padding:26px 8px;background:radial-gradient(ellipse at center,rgba(37,99,235,.10),transparent 70%);border:1px solid var(--dark-line);border-radius:16px;overflow:hidden}
+.node{flex:1 1 0;min-width:0;text-align:center;position:relative;transition:transform .3s}
+.node-dot{width:58px;height:58px;border-radius:18px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;background:var(--dark-3);border:1.5px solid #333A4D;color:#8B93A8;transition:all .35s ease;position:relative}
+.node-dot svg{width:26px;height:26px}
+.node-name{font-size:14px;font-weight:600;color:#C9CEDD;transition:color .3s}
+.node-role{font-size:11.5px;color:#6F7790;margin-top:2px;transition:color .3s}
+.node.active .node-dot{border-color:#5B8CFF;color:#fff;background:#1E3A8A;box-shadow:0 0 0 6px rgba(37,99,235,.22),0 0 28px rgba(59,130,246,.55);animation:pulse 1.1s ease-in-out infinite}
+.node.active .node-name{color:#fff}
+.node.done .node-dot{border-color:#34D399;color:#0B1220;background:#34D399;box-shadow:0 0 18px rgba(52,211,153,.35)}
+.node.done .node-name{color:#fff}
+.node.skipped{opacity:.38}
+.node.skipped .node-dot{border-style:dashed}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 6px rgba(37,99,235,.22),0 0 28px rgba(59,130,246,.55)}50%{box-shadow:0 0 0 10px rgba(37,99,235,.10),0 0 36px rgba(59,130,246,.75)}}
+.edge{flex:0 0 44px;height:2px;background:#2A3042;position:relative;margin-bottom:38px;border-radius:2px;overflow:visible}
+.edge::after{content:"";position:absolute;right:-1px;top:-4px;border-left:7px solid #2A3042;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.edge.lit{background:linear-gradient(90deg,#34D399,#5B8CFF)}
+.edge.lit::after{border-left-color:#5B8CFF}
+.branch-note{font-size:12px;color:#8B93A8;text-align:center;margin-top:10px;min-height:18px;font-family:var(--mono)}
+.field-label{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7C86A3;font-weight:600;margin:22px 0 8px}
+textarea.prompt{width:100%;min-height:84px;resize:vertical;background:var(--dark-2);color:#E6E8EF;border:1px solid var(--dark-line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--font);outline:none;transition:border-color .2s,box-shadow .2s}
+textarea.prompt:focus{border-color:#5B8CFF;box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.sbtn{height:40px;padding:0 18px;border-radius:980px;border:1px solid var(--dark-line);background:var(--dark-2);color:#E6E8EF;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+.sbtn:hover{border-color:#46506B;background:#1E2230}
+.sbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff;padding:0 22px}
+.sbtn.primary:hover{background:#1D4ED8}
+.sbtn:disabled{opacity:.45;cursor:not-allowed}
+.panel{background:var(--dark-2);border:1px solid var(--dark-line);border-radius:14px;overflow:hidden}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--dark-line);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7C86A3;font-weight:600}
+.panel-h .meta{font-family:var(--mono);text-transform:none;letter-spacing:0;color:#6F7790;font-weight:400}
+.trace{padding:12px 14px;height:250px;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.55;color:#C9CEDD}
+.trace .empty{color:#5F6780}
+.tline{padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.05);animation:fadein .35s ease}
+.tline:last-child{border-bottom:0}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.tline .who{color:#93B4FF;font-weight:600}
+.tline .lat{color:#6F7790}
+.tline .mem{color:#F5C97A}
+.tline .tool{color:#C4B5FD}
+.tline .br{color:#F0ABFC}
+.tline .txt{color:#AEB5C8;display:block;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.output{padding:14px;font-size:14px;line-height:1.55;color:#E6E8EF;min-height:76px;white-space:pre-wrap;word-break:break-word}
+.output.empty{color:#5F6780}
+.json-box{margin:0;padding:14px;font-family:var(--mono);font-size:12px;line-height:1.55;color:#B7C6F0;max-height:220px;overflow:auto;white-space:pre}
+.copy-mini{border:1px solid var(--dark-line);background:transparent;color:#B7BDD0;border-radius:8px;font-size:12px;padding:4px 10px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500}
+.copy-mini:hover{color:#fff;border-color:#46506B}
+.mem-view{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px;min-height:46px}
+.mem-pill{font-family:var(--mono);font-size:11.5px;padding:4px 9px;border-radius:7px;background:rgba(245,201,122,.10);border:1px solid rgba(245,201,122,.25);color:#F5C97A;animation:fadein .3s ease}
+.mem-pill.none{background:transparent;border-color:transparent;color:#5F6780;padding-left:0}
+
+/* Install */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.step{background:#fff;border:1px solid var(--line-soft);border-radius:24px;padding:30px;display:flex;flex-direction:column;min-width:0}
+.step .num{font-size:14px;font-weight:600;color:var(--accent);letter-spacing:.04em}
+.step h3{font-size:24px;margin:8px 0 8px;letter-spacing:-.02em;font-weight:600}
+.step p{color:var(--muted);margin:0 0 20px;font-size:16px}
+.code{margin-top:auto;position:relative;max-width:100%;min-width:0;background:#0F1117;border-radius:14px;padding:14px 16px 14px;font-family:var(--mono);font-size:12.5px;color:#D7DCEC;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.code-head{display:flex;justify-content:flex-end;margin-top:auto;padding-top:4px}
+.step .code{margin-top:8px}
+.code .p{color:#5EE0A0}
+.copy-btn{position:static;border:1px solid #2F3547;background:#1A1D27;color:#C9CEDD;border-radius:8px;font-size:12px;padding:5px 10px;cursor:pointer}
+.copy-btn:hover{color:#fff;border-color:#46506B}
+.install-links{text-align:center;margin-top:40px;font-size:16px;color:var(--muted)}
+.install-links a{color:var(--accent)}
+.install-links a:hover{text-decoration:underline}
+
+/* Footer */
+footer{background:var(--alt);border-top:1px solid var(--line-soft);padding:36px 0;color:var(--muted);font-size:13px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.foot-links{display:flex;gap:22px;flex-wrap:wrap}
+.foot-links a:hover{color:var(--ink)}
+
+/* Responsive */
+@media (max-width:1024px){
+  .bento{grid-template-columns:repeat(2,1fr)}
+  .b1,.b2{grid-column:span 1}.b3,.b4{grid-column:span 1}.b5{grid-column:span 2}
+  .studio-body{grid-template-columns:1fr}
+  .studio-left{border-right:0;border-bottom:1px solid var(--dark-line)}
+  .steps{grid-template-columns:1fr;max-width:640px;margin:0 auto}
+}
+@media (max-width:760px){
+  .nav-links{display:none}
+  .nav-toggle{display:inline-flex}
+  .mobile-menu{display:block}
+  .wrap{padding:0 20px}
+  .hero{padding:64px 0 48px}
+  section{padding:72px 0}
+  .sec-head{margin-bottom:36px}
+  .hero-preview{margin-top:44px}
+  .preview-body{padding:22px 16px}
+  .pipe{flex-direction:column;align-items:stretch}
+  .parrow{flex:0 0 36px;transform:rotate(90deg)}
+  .bento{grid-template-columns:1fr}
+  .b1,.b2,.b3,.b4,.b5{grid-column:span 1}
+  .card{min-height:0;padding:26px}
+  .studio-left,.studio-right{padding:18px 14px}
+  .nodes{padding:20px 4px}
+  .node-dot{width:48px;height:48px;border-radius:15px}
+  .node-dot svg{width:22px;height:22px}
+  .node-name{font-size:12.5px}
+  .node-role{font-size:10.5px}
+  .edge{flex:0 0 22px;margin-bottom:34px}
+  .mac{border-radius:14px}
+  .hero-preview .mac-title{position:static;text-align:left;margin-left:12px}
+  .nodes{gap:0}
+  .node-name{font-size:11.5px;line-height:1.25;overflow-wrap:anywhere}
+  .controls .sbtn{flex:1 1 auto}
+}
+@media (max-width:400px){
+  .node-role{display:none}
+  .edge{margin-bottom:22px}
+  h1{font-size:38px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="AgentFlow, inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M10.5 15.2 21 9.6M10.5 16.8 21 22.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="16" r="3.4" fill="#fff"/><circle cx="24" cy="8.5" r="3.4" fill="#fff"/><circle cx="24" cy="23.5" r="3.4" fill="#fff"/></svg>
+      <span>AgentFlow</span>
+    </a>
+    <nav class="nav-links" aria-label="Principal">
+      <a href="#caracteristicas">Características</a>
+      <a href="#playground">Simulador</a>
+      <a href="#instalacion">Instalación</a>
+      <a href="https://github.com/ghost-2424/agentflow" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-cta" href="#playground">Probar ahora</a>
+    </nav>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#caracteristicas">Características</a>
+    <a href="#playground">Simulador</a>
+    <a href="#instalacion">Instalación</a>
+    <a href="https://github.com/ghost-2424/agentflow" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11 16.7 6M7.3 13l9.4 5"/></svg>
+        Open source · Python puro · Sin dependencias
+      </div>
+      <h1>Conecta agentes de IA sin complicarte.</h1>
+      <p class="lead">AgentFlow orquesta equipos de agentes que investigan, redactan y revisan juntos. Memoria compartida, herramientas, reintentos y trazas claras, todo en Python estándar y con un modo local gratuito para practicar.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#playground">Probar el simulador</a>
+        <a class="btn btn-ghost" href="https://github.com/ghost-2424/agentflow" target="_blank" rel="noopener">Ver en GitHub</a>
+      </div>
+      <div class="hero-note">Licencia MIT · Funciona con Python 3.9 o superior</div>
+
+      <div class="mac hero-preview" aria-label="Vista previa de un flujo de tres agentes">
+        <div class="mac-bar"><div class="dots"><i></i><i></i><i></i></div><div class="mac-title">investigador_escritor.json</div></div>
+        <div class="preview-body">
+          <div class="pipe">
+            <div class="pnode"><div class="k">Agente 01</div><div class="n">Investigador</div><div class="d">Reúne hallazgos clave sobre el tema y los guarda en la memoria.</div><span class="tag">writes: hallazgos</span></div>
+            <div class="parrow" aria-hidden="true"><svg viewBox="0 0 40 16" fill="none"><path d="M0 8h32" stroke="currentColor" stroke-width="2"/><path d="M30 2l7 6-7 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="pnode"><div class="k">Agente 02</div><div class="n">Redactor</div><div class="d">Lee los hallazgos y escribe un borrador claro y ordenado.</div><span class="tag">reads: hallazgos</span></div>
+            <div class="parrow" aria-hidden="true"><svg viewBox="0 0 40 16" fill="none"><path d="M0 8h32" stroke="currentColor" stroke-width="2"/><path d="M30 2l7 6-7 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="pnode"><div class="k">Agente 03</div><div class="n">Revisor</div><div class="d">Pule el borrador y entrega la versión final revisada.</div><span class="tag">writes: version_final</span></div>
+          </div>
+          <div class="preview-foot"><span>$ python3 -m agentflow run examples/investigador_escritor.json</span><span><b>3 agentes · OK</b> · modo local</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="caracteristicas">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Todo lo que necesitas para orquestar agentes.</h2>
+        <p>Pensado para aprender y para construir. Sin instalaciones complicadas ni costos para empezar.</p>
+      </div>
+      <div class="bento">
+        <article class="card b1">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></div>
+          <h3>Sin dependencias externas</h3>
+          <p>Solo la biblioteca estándar de Python. Clonas el repositorio, ejecutas y listo: nada de paquetes extra ni conflictos de versiones.</p>
+          <div class="mini-code"><div><span class="c">import</span> json, urllib.request, time</div><div>dependencies = []</div></div>
+        </article>
+        <article class="card b2">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m10 8 4 2.5-4 2.5V8Z"/></svg></div>
+          <h3>Modo local gratis para practicar</h3>
+          <p>El proveedor mock genera respuestas deterministas en español según el rol de cada agente. Ejecuta flujos completos sin clave de API.</p>
+          <div class="mini-code"><div>$ python3 -m agentflow demo</div></div>
+        </article>
+        <article class="card b3">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+          <h3>Memoria compartida entre agentes</h3>
+          <p>Cada agente guarda su resultado con writes y lee el de los demás con reads.</p>
+        </article>
+        <article class="card b4">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></div>
+          <h3>Reintentos y trazas claras</h3>
+          <p>Reintentos automáticos con espera creciente y un registro paso a paso con tiempos, intentos y memoria.</p>
+        </article>
+        <article class="card b5">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+          <h3>Compatible con cualquier modelo</h3>
+          <p>Usa el modo local o conecta cualquier API compatible con OpenAI mediante un adaptador HTTP incluido.</p>
+          <div class="chips"><span class="chip">Modo local mock</span><span class="chip">OpenAI</span><span class="chip">Servidores locales</span><span class="chip">Cualquier API compatible</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="playground">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Mira a tus agentes trabajar.</h2>
+        <p>Elige un flujo, escribe una tarea y ejecútalo completo o paso a paso. Cada nodo se ilumina cuando le toca su turno.</p>
+      </div>
+
+      <div class="mac studio" id="studio">
+        <div class="mac-bar"><div class="dots"><i></i><i></i><i></i></div><div class="mac-title">AgentFlow Studio — simulador</div></div>
+        <div class="studio-body">
+          <div class="studio-left">
+            <div class="wf-tabs" role="tablist" aria-label="Flujos multi-agente">
+              <button class="wf-tab" role="tab" data-wf="lanzamiento" aria-selected="true">Lanzamiento de Producto</button>
+              <button class="wf-tab" role="tab" data-wf="soporte" aria-selected="false">Soporte Inteligente</button>
+              <button class="wf-tab" role="tab" data-wf="codigo" aria-selected="false">Resumen de Código</button>
+            </div>
+            <p class="wf-desc" id="wfDesc"></p>
+            <div class="nodes" id="nodes" aria-live="polite"></div>
+            <div class="branch-note" id="branchNote"></div>
+
+            <label class="field-label" for="promptInput">Tu tarea</label>
+            <textarea class="prompt" id="promptInput" spellcheck="false"></textarea>
+            <div class="controls">
+              <button class="sbtn primary" id="runBtn">Ejecutar flujo</button>
+              <button class="sbtn" id="stepBtn">Paso a paso</button>
+              <button class="sbtn" id="resetBtn">Reiniciar</button>
+            </div>
+          </div>
+          <div class="studio-right">
+            <div class="panel">
+              <div class="panel-h"><span>Traza de ejecución</span><span class="meta" id="traceMeta">en espera</span></div>
+              <div class="trace" id="traceLog"><div class="empty">Pulsa «Ejecutar flujo» para ver cada paso.</div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-h"><span>Memoria compartida</span><span class="meta" id="memCount">0 claves</span></div>
+              <div class="mem-view" id="memView"><span class="mem-pill none">Vacía hasta que empiece el flujo.</span></div>
+            </div>
+            <div class="panel">
+              <div class="panel-h"><span>Resultado final</span><span class="meta" id="outMeta"></span></div>
+              <div class="output empty" id="finalOutput">El resultado aparecerá aquí cuando terminen todos los agentes.</div>
+            </div>
+            <div class="panel">
+              <div class="panel-h"><span>Definición JSON exportable</span><button class="copy-mini" id="copyJson" type="button">Copiar JSON</button></div>
+              <pre class="json-box" id="jsonBox"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="instalacion">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Empieza en tres pasos.</h2>
+        <p>Sin dependencias que instalar. Solo necesitas Python y una terminal.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="num">01</div>
+          <h3>Clona</h3>
+          <p>Descarga AgentFlow desde GitHub y entra en la carpeta.</p>
+          <div class="code-head"><button class="copy-btn" type="button" data-copy="code1">Copiar</button></div>
+          <div class="code" id="code1"><span class="p">$</span> git clone https://github.com/ghost-2424/agentflow.git
+<span class="p">$</span> cd agentflow</div>
+        </div>
+        <div class="step">
+          <div class="num">02</div>
+          <h3>Ejecuta la demo</h3>
+          <p>Corre los flujos de ejemplo en modo local, sin clave de API.</p>
+          <div class="code-head"><button class="copy-btn" type="button" data-copy="code2">Copiar</button></div>
+          <div class="code" id="code2"><span class="p">$</span> python3 -m agentflow demo</div>
+        </div>
+        <div class="step">
+          <div class="num">03</div>
+          <h3>Crea tu propio flujo</h3>
+          <p>Escribe tus agentes en un JSON y ejecútalo con tu tarea.</p>
+          <div class="code-head"><button class="copy-btn" type="button" data-copy="code3">Copiar</button></div>
+          <div class="code" id="code3"><span class="p">$</span> python3 -m agentflow run mi_flujo.json \
+    --input "mi tarea"</div>
+        </div>
+      </div>
+      <p class="install-links">¿Quieres ver el código? Visita el <a href="https://github.com/ghost-2424/agentflow" target="_blank" rel="noopener">repositorio en GitHub</a> o lee la guía para contribuir.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>Copyright © 2026 AgentFlow Contributors · Licencia MIT</div>
+    <div class="foot-links">
+      <a href="#caracteristicas">Características</a>
+      <a href="#playground">Simulador</a>
+      <a href="https://ghost-2424.github.io/agentflow/">Web</a>
+      <a href="https://github.com/ghost-2424/agentflow" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* Mobile menu */
+  var toggle = document.getElementById("navToggle");
+  var menu = document.getElementById("mobileMenu");
+  function setMenu(open){
+    menu.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+  }
+  toggle.addEventListener("click", function(){ setMenu(!menu.classList.contains("open")); });
+  menu.querySelectorAll("a").forEach(function(a){ a.addEventListener("click", function(){ setMenu(false); }); });
+  window.addEventListener("resize", function(){ if (window.innerWidth > 760) setMenu(false); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") setMenu(false); });
+
+  /* Copy buttons */
+  function copyText(text, btn, label){
+    function done(){ var old = btn.textContent; btn.textContent = "Copiado"; setTimeout(function(){ btn.textContent = old; }, 1400); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(text); done(); });
+    } else { fallback(text); done(); }
+  }
+  function fallback(text){
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  document.querySelectorAll(".copy-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var box = document.getElementById(btn.getAttribute("data-copy"));
+      var text = box.textContent.replace(/Copiar\s*$/, "").replace(/Copiado\s*$/, "");
+      text = text.split("\n").map(function(l){ return l.replace(/^\s*\$\s?/, ""); }).join("\n").trim();
+      copyText(text, btn);
+    });
+  });
+
+  /* ---------- Simulator ---------- */
+  var ICONS = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
+    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
+    split: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h5l4-6h7"/><path d="m9 12 4 6h7"/><path d="m17 3 3 3-3 3M17 15l3 3-3 3"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>',
+    code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5 11.5 14 16 9"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>'
+  };
+
+  var WORKFLOWS = {
+    lanzamiento: {
+      title: "Lanzamiento de Producto",
+      desc: "Tres agentes en secuencia: Investigador, Estratega y Editor.",
+      input: "Lanzar una app de hábitos saludables para estudiantes",
+      nodes: [
+        { id: "investigador", name: "Investigador", role: "Investiga", icon: "search", writes: "hallazgos" },
+        { id: "estratega", name: "Estratega", role: "Planifica", icon: "target", reads: ["hallazgos"], writes: "estrategia" },
+        { id: "editor", name: "Editor", role: "Pule", icon: "pen", reads: ["hallazgos", "estrategia"], writes: "plan_final" }
+      ],
+      plan: ["investigador", "estratega", "editor"],
+      run: {
+        investigador: function(t){ return "Hallazgos sobre «" + t + "»: público joven que valora la sencillez, competencia con apps complejas y oportunidad en recordatorios amables."; },
+        estratega: function(t, m){ return "Estrategia: lanzamiento en campus universitarios, prueba gratuita de 14 días, tres mensajes clave (simple, motivador, social) y medición semanal de retención."; },
+        editor: function(t){ return "Plan final de lanzamiento para «" + t + "»: 1) validar con 50 estudiantes, 2) campaña en redes universitarias, 3) prueba gratuita, 4) revisar retención cada semana. Texto revisado y listo para presentar."; }
+      }
+    },
+    soporte: {
+      title: "Soporte Inteligente",
+      desc: "El Clasificador decide la rama: Soporte Urgente o Soporte General; luego el Redactor prepara la respuesta.",
+      input: "Es urgente: la aplicación no funciona y me cobraron dos veces",
+      nodes: [
+        { id: "clasificador", name: "Clasificador", role: "Triaje", icon: "split", writes: "prioridad" },
+        { id: "urgente", name: "Soporte Urgente", role: "Rama sí", icon: "chat", reads: ["prioridad"], writes: "respuesta" },
+        { id: "general", name: "Soporte General", role: "Rama no", icon: "chat", reads: ["prioridad"], writes: "respuesta" },
+        { id: "redactor", name: "Redactor", role: "Respuesta", icon: "pen", reads: ["prioridad", "respuesta"], writes: "respuesta_final" }
+      ],
+      branch: true,
+      run: {
+        clasificador: function(t){ return isUrgent(t) ? "urgente" : "normal"; },
+        urgente: function(t){ return "Caso urgente recibido: «" + t + "». Un especialista lo atiende ahora; verificamos el cobro y proponemos la devolución si corresponde."; },
+        general: function(t){ return "Consulta recibida: «" + t + "». Te explicamos paso a paso cómo resolverla y quedamos atentos a cualquier duda."; },
+        redactor: function(t, m){ return "Hola, gracias por contactarnos. " + m.respuesta + " Un saludo, el equipo de soporte."; }
+      }
+    },
+    codigo: {
+      title: "Resumen de Código",
+      desc: "Analista, Revisor y Sintetizador convierten código en un resumen claro.",
+      input: "def total(precios):\n    return sum(p * 1.16 for p in precios)",
+      nodes: [
+        { id: "analista", name: "Analista", role: "Lee el código", icon: "code", writes: "analisis", tools: ["contar_palabras"] },
+        { id: "revisor", name: "Revisor", role: "Busca mejoras", icon: "check", reads: ["analisis"], writes: "mejoras" },
+        { id: "sintetizador", name: "Sintetizador", role: "Resume", icon: "doc", reads: ["analisis", "mejoras"], writes: "resumen" }
+      ],
+      plan: ["analista", "revisor", "sintetizador"],
+      run: {
+        analista: function(t){ return "Análisis: el código define una función que recorre una lista de precios, aplica un 16% y devuelve la suma total."; },
+        revisor: function(t){ return "Mejoras sugeridas: nombrar la tasa 0.16 como constante IVA, validar que los precios sean números y añadir una prueba con una lista vacía."; },
+        sintetizador: function(t, m){ return "Resumen: función que calcula el total con impuestos de una lista de precios. Es corta y legible; se recomienda extraer la tasa a una constante y añadir pruebas."; }
+      }
+    }
+  };
+
+  function isUrgent(t){ return /(urgente|error|roto|no funciona|cobr|bloquead|ca[ií]do)/i.test(t); }
+  function short(t, n){ t = String(t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+
+  var state = { wf: "lanzamiento", queue: [], cursor: 0, running: false, memory: {}, last: "", timer: null, runId: 0, started: 0, total: 0 };
+
+  var nodesEl = document.getElementById("nodes");
+  var descEl = document.getElementById("wfDesc");
+  var branchNote = document.getElementById("branchNote");
+  var inputEl = document.getElementById("promptInput");
+  var runBtn = document.getElementById("runBtn");
+  var stepBtn = document.getElementById("stepBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var traceEl = document.getElementById("traceLog");
+  var traceMeta = document.getElementById("traceMeta");
+  var memView = document.getElementById("memView");
+  var memCount = document.getElementById("memCount");
+  var finalEl = document.getElementById("finalOutput");
+  var outMeta = document.getElementById("outMeta");
+  var jsonBox = document.getElementById("jsonBox");
+
+  function wf(){ return WORKFLOWS[state.wf]; }
+
+  function renderNodes(){
+    var w = wf();
+    nodesEl.innerHTML = "";
+    w.nodes.forEach(function(n, i){
+      if (i > 0) { var e = document.createElement("div"); e.className = "edge"; e.setAttribute("data-edge", String(i)); nodesEl.appendChild(e); }
+      var d = document.createElement("div");
+      d.className = "node"; d.setAttribute("data-node", n.id);
+      d.innerHTML = '<div class="node-dot">' + ICONS[n.icon] + '</div><div class="node-name"></div><div class="node-role"></div>';
+      d.querySelector(".node-name").textContent = n.name;
+      d.querySelector(".node-role").textContent = n.role;
+      nodesEl.appendChild(d);
+    });
+  }
+
+  function exportJson(){
+    var w = wf();
+    var def = { name: state.wf, description: w.desc, provider: "mock", agents: w.nodes.map(function(n){
+      var a = { name: n.id, role: n.name };
+      if (n.tools) a.tools = n.tools;
+      if (n.reads) a.reads = n.reads;
+      if (n.writes) a.writes = n.writes;
+      return a;
+    }) };
+    if (w.branch) {
+      def.steps = ["clasificador", { branch: { when: { memory: "prioridad", equals: "urgente" }, then: ["urgente"], else: ["general"] } }, "redactor"];
+    } else {
+      def.steps = w.plan.slice();
+    }
+    return JSON.stringify(def, null, 2);
+  }
+
+  function renderMemory(){
+    var keys = Object.keys(state.memory);
+    memView.innerHTML = "";
+    if (!keys.length) { memView.innerHTML = '<span class="mem-pill none">Vacía hasta que empiece el flujo.</span>'; }
+    keys.forEach(function(k){
+      var p = document.createElement("span"); p.className = "mem-pill";
+      p.textContent = k + " = " + short(state.memory[k], 34);
+      p.title = k + " = " + state.memory[k];
+      memView.appendChild(p);
+    });
+    memCount.textContent = keys.length + (keys.length === 1 ? " clave" : " claves");
+  }
+
+  function addTrace(html, cls){
+    var empty = traceEl.querySelector(".empty"); if (empty) empty.remove();
+    var line = document.createElement("div"); line.className = "tline" + (cls ? " " + cls : "");
+    line.innerHTML = html;
+    traceEl.appendChild(line);
+    traceEl.scrollTop = traceEl.scrollHeight;
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function nodeEl(id){ return nodesEl.querySelector('[data-node="' + id + '"]'); }
+
+  function reset(keepInput){
+    state.runId++;
+    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+    state.running = false; state.queue = []; state.cursor = 0; state.memory = {}; state.last = ""; state.total = 0;
+    renderNodes();
+    branchNote.textContent = wf().branch ? "Rama: se decide después del Clasificador." : "";
+    if (!keepInput) inputEl.value = wf().input;
+    traceEl.innerHTML = '<div class="empty">Pulsa «Ejecutar flujo» para ver cada paso.</div>';
+    traceMeta.textContent = "en espera";
+    finalEl.textContent = "El resultado aparecerá aquí cuando terminen todos los agentes.";
+    finalEl.classList.add("empty");
+    outMeta.textContent = "";
+    renderMemory();
+    jsonBox.textContent = exportJson();
+    runBtn.disabled = false; stepBtn.disabled = false;
+    stepBtn.textContent = "Paso a paso";
+    document.getElementById("studio").setAttribute("data-status", "idle");
+  }
+
+  function buildQueue(){
+    var w = wf();
+    var input = inputEl.value.trim() || w.input;
+    state.input = input;
+    if (w.branch) {
+      var urgent = isUrgent(input);
+      state.queue = [
+        { type: "agent", id: "clasificador" },
+        { type: "branch", urgent: urgent },
+        { type: "agent", id: urgent ? "urgente" : "general" },
+        { type: "skip", id: urgent ? "general" : "urgente" },
+        { type: "agent", id: "redactor" }
+      ];
+    } else {
+      state.queue = w.plan.map(function(id){ return { type: "agent", id: id }; });
+    }
+    state.cursor = 0;
+    state.memory = { input: input };
+    state.last = input;
+    state.started = performance.now();
+    traceEl.innerHTML = "";
+    addTrace('<span class="who">inicio</span> <span class="lat">· entrada recibida</span><span class="txt">' + esc(short(input, 160)) + '</span>');
+    renderMemory();
+    document.getElementById("studio").setAttribute("data-status", "running");
+  }
+
+  function latency(){ return Math.round(180 + Math.random() * 420); }
+
+  function execNext(){
+    var w = wf();
+    if (state.cursor >= state.queue.length) { finish(); return false; }
+    var item = state.queue[state.cursor++];
+    if (item.type === "skip") {
+      var sn = nodeEl(item.id); if (sn) sn.classList.add("skipped");
+      return true;
+    }
+    if (item.type === "branch") {
+      var chosen = item.urgent ? "Soporte Urgente" : "Soporte General";
+      addTrace('<span class="br">rama</span> <span class="lat">· 0.' + (1 + Math.floor(Math.random() * 8)) + ' ms</span><span class="txt">Si memoria[prioridad] es «urgente» → ' + (item.urgent ? "sí" : "no") + ', se elige ' + chosen + '</span>');
+      branchNote.textContent = "Rama elegida: " + chosen;
+      return true;
+    }
+    var node = w.nodes.filter(function(n){ return n.id === item.id; })[0];
+    var el = nodeEl(node.id);
+    nodesEl.querySelectorAll(".node.active").forEach(function(n){ n.classList.remove("active"); });
+    el.classList.add("active");
+    var ms = latency();
+    var out = w.run[node.id](short(state.input, 90), state.memory);
+    var toolHtml = "";
+    if (node.tools) {
+      var words = state.input.split(/\s+/).filter(Boolean).length;
+      toolHtml = '<span class="txt tool">herramienta contar_palabras: ' + words + ' palabras</span>';
+    }
+    var memHtml = "";
+    if (node.writes) {
+      state.memory[node.writes] = out;
+      memHtml = '<span class="txt mem">memoria[' + esc(node.writes) + '] actualizada</span>';
+    }
+    var readsHtml = "";
+    if (node.reads) readsHtml = ' <span class="lat">· lee ' + esc(node.reads.join(", ")) + '</span>';
+    state.last = out;
+    state.total += ms;
+    addTrace('<span class="who">' + esc(node.name) + '</span> <span class="lat">· ' + esc(node.role) + ' · ' + ms + ' ms</span>' + readsHtml + toolHtml + '<span class="txt">' + esc(out) + '</span>' + memHtml);
+    renderMemory();
+    traceMeta.textContent = "paso " + state.cursor + " de " + state.queue.length;
+    el.setAttribute("data-pending-done", "1");
+    return true;
+  }
+
+  function settleActive(){
+    nodesEl.querySelectorAll('.node[data-pending-done]').forEach(function(n){
+      n.classList.remove("active"); n.classList.add("done"); n.removeAttribute("data-pending-done");
+    });
+    var edges = nodesEl.querySelectorAll(".edge");
+    var doneCount = nodesEl.querySelectorAll(".node.done").length;
+    edges.forEach(function(e, i){ if (i < doneCount) e.classList.add("lit"); });
+  }
+
+  function finish(){
+    settleActive();
+    nodesEl.querySelectorAll(".edge").forEach(function(e){ e.classList.add("lit"); });
+    state.running = false;
+    finalEl.textContent = state.last;
+    finalEl.classList.remove("empty");
+    var agents = state.queue.filter(function(q){ return q.type === "agent"; }).length;
+    outMeta.textContent = agents + " agentes · " + state.total + " ms";
+    traceMeta.textContent = "completado";
+    addTrace('<span class="who">fin</span> <span class="lat">· flujo completado</span>');
+    runBtn.disabled = false; stepBtn.disabled = true;
+    document.getElementById("studio").setAttribute("data-status", "done");
+    document.getElementById("studio").setAttribute("data-agents-done", String(nodesEl.querySelectorAll(".node.done").length));
+  }
+
+  function runAll(){
+    reset(true);
+    buildQueue();
+    state.running = true;
+    runBtn.disabled = true;
+    var id = state.runId;
+    function tick(){
+      if (id !== state.runId) return;
+      settleActive();
+      if (state.cursor >= state.queue.length) { finish(); return; }
+      execNext();
+      state.timer = setTimeout(tick, 650);
+    }
+    tick();
+  }
+
+  function stepOnce(){
+    if (state.running) return;
+    if (!state.queue.length || state.cursor >= state.queue.length) {
+      reset(true);
+      buildQueue();
+    }
+    settleActive();
+    var guard = 0;
+    do {
+      execNext();
+      guard++;
+    } while (guard < 10 && state.cursor < state.queue.length && state.queue[state.cursor - 1].type !== "agent");
+    if (state.cursor >= state.queue.length) {
+      state.timer = setTimeout(function(){ settleActive(); finish(); }, 450);
+    } else {
+      stepBtn.textContent = "Siguiente paso";
+    }
+    document.getElementById("studio").setAttribute("data-status", state.cursor >= state.queue.length ? "finishing" : "paused");
+  }
+
+  function selectWorkflow(key){
+    if (!WORKFLOWS[key]) return;
+    state.wf = key;
+    document.querySelectorAll(".wf-tab").forEach(function(t){ t.setAttribute("aria-selected", t.getAttribute("data-wf") === key ? "true" : "false"); });
+    descEl.textContent = WORKFLOWS[key].desc;
+    reset(false);
+  }
+
+  document.querySelectorAll(".wf-tab").forEach(function(t){
+    t.addEventListener("click", function(){ selectWorkflow(t.getAttribute("data-wf")); });
+  });
+  runBtn.addEventListener("click", runAll);
+  stepBtn.addEventListener("click", stepOnce);
+  resetBtn.addEventListener("click", function(){ reset(false); });
+  document.getElementById("copyJson").addEventListener("click", function(){ copyText(jsonBox.textContent, this); });
+
+  selectWorkflow("lanzamiento");
+
+  window.AgentFlowSim = { select: selectWorkflow, run: runAll, step: stepOnce, reset: function(){ reset(false); }, state: state };
+})();
+</script>
+</body>
+</html>
